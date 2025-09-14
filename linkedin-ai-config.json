@@ -1,0 +1,15 @@
+{
+  "li_username": "your_email_here",
+  "li_password": "your_password_here",
+  "resume_path": "resume.txt",
+  "default_cover_letter_path": null,
+  "cover_letter_output_dir": "./cover-letters/",
+  "cover_letter_action": "skip",
+  "job_app_db_path": "jobs.db",
+  "ai_db_path": "ai.db",
+  "webdriver_path": "./chromedriver",
+  "user_agent": null,
+  "proxy": null,
+  "api_key": "your_openai_api_key_here",
+  "model": "gpt-3.5-turbo"
+}

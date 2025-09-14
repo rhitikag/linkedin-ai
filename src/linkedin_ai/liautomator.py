@@ -7,6 +7,7 @@ from souperscraper import SouperScraper, Keys, WebElement
 from .jobdb import JobAppDB
 from .jobai import JobAppAI
 from .models import Job, Company, HiringManager, Question
+from souperscraper import get_chromedriver
 
 
 def parse_relative_date(date_str: str) -> datetime:
@@ -58,7 +59,11 @@ class LinkedInAutomator:
         # LinkedIn login credentials
         self.li_username = li_username
         self.li_password = li_password
-
+        from pathlib import Path
+        webdriver_path = Path(webdriver_path)
+        if not webdriver_path.exists():
+            webdriver_path = Path(get_chromedriver())  # auto-download
+        self.webdriver_path = str(webdriver_path)
         # resume_path is handled as a Path and text is read from the file.
         resume_path = resume_path if isinstance(resume_path, Path) else Path(resume_path)
         self.resume = resume_path.read_text()
@@ -794,3 +799,53 @@ class LinkedInAutomator:
         """Generates a cover letter for the provided job using the AI."""
         cover_letter_paths = self.ai.write_job_cover_letters(job)
         return cover_letter_paths[job]
+    def send_custom_message(self, contact_url: str, message: str) -> bool:
+        """
+        Sends a personalized connection request to a LinkedIn contact.
+
+        Args:
+            contact_url (str): The LinkedIn profile URL of the contact.
+        message (str): The custom message to send.
+
+        Returns:
+            bool: True if the message was sent successfully, False otherwise.
+        """
+        try:
+            # Navigate to the contact's profile
+            self.scraper.goto(contact_url, sleep_secs=2)
+
+            # Click "Connect" button
+            connect_button = self.scraper.wait_for_element_to_be_clickable_by_css_selector("button[aria-label='Connect']")
+            if not connect_button:
+                print(f"[Error] Could not find 'Connect' button on {contact_url}")
+                return False
+            connect_button.click()
+            sleep(1)
+    
+            # Click "Add a note"
+            add_note_button = self.scraper.wait_for_element_to_be_clickable_by_css_selector("button[aria-label='Add a note']")
+            if not add_note_button:
+                print(f"[Error] Could not find 'Add a note' button on {contact_url}")
+                return False
+            add_note_button.click()
+            sleep(1)
+
+            # Enter message
+            message_box = self.scraper.find_element_by_tag_name("textarea")
+            message_box.send_keys(message)
+
+            # Send request
+            send_button = self.scraper.wait_for_element_to_be_clickable_by_css_selector("button[aria-label='Send now']")
+            if not send_button:
+                print(f"[Error] Could not find 'Send' button on {contact_url}")
+                return False
+            send_button.click()
+            sleep(1)
+
+            print(f"[Success] Sent message to: {contact_url}")
+            return True
+
+        except Exception as e:
+            print(f"[Error] Failed to send message to {contact_url}: {e}")
+            return False
+    
